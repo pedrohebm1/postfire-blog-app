@@ -37,3 +37,9 @@ yarn-error.log*
 next-env.d.ts
 .env
 .env
+
+# docker
+volume
+
+# localstack
+localstack-data
