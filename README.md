@@ -132,6 +132,21 @@ Esse bucket será utilizado para armazenar as imagens enviadas pelos usuários d
 
 ---
 
+# Testes end-to-end (Playwright)
+
+Os testes ficam em `e2e/` e usam um navegador real contra a aplicação em `http://localhost:3000`. Se ela não estiver rodando, o Playwright executa `npm run dev`. O PostgreSQL precisa estar ativo e com as migrations aplicadas; o LocalStack não é necessário.
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:e2e      # executa no terminal
+npm run test:e2e:ui   # executa com interface
+```
+
+> Os testes apagam os posts que criam, mas os usuários (`e2e...@test.dev`) permanecem no banco. Prefira um banco separado para testes.
+
+---
+
 # 📂 Estrutura do projeto
 
 ```text
