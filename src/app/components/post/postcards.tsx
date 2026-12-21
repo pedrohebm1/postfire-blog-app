@@ -23,8 +23,48 @@ export default function PostCards() {
   const isFetchingRef = useRef(false);
   const observerTargetRef = useRef<HTMLDivElement | null>(null);
 
-  // 1. Hidratação e Leitura do Storage
+  // 1. Atualização da primeira página, mantendo os posts antigos já carregados
+  const refreshPosts = useCallback(async (cachedPosts: Post[]) => {
+    if (isFetchingRef.current) return;
+
+    isFetchingRef.current = true;
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/posts/range/1");
+
+      if (!response.ok) {
+        throw new Error(`Erro de rede: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const latestPosts: Post[] = data.posts;
+      const latestIds = new Set(latestPosts.map((p) => p.id));
+      const hasOverlap = cachedPosts.some((p) => latestIds.has(p.id));
+
+      if (hasOverlap && data.totalPages > 1) {
+        // Os posts vêm do mais novo para o mais antigo
+        const oldestLatestId = latestPosts[latestPosts.length - 1].id;
+        const olderPosts = cachedPosts.filter((p) => p.id < oldestLatestId);
+        setPosts([...latestPosts, ...olderPosts]);
+      } else {
+        // Sem posts em comum haveria um buraco na lista, então recomeça
+        setPosts(latestPosts);
+        setCurrentPage(1);
+        setReachedFinal(data.totalPages <= 1);
+      }
+    } catch (error) {
+      console.error("Erro ao atualizar posts:", error);
+    } finally {
+      setLoading(false);
+      isFetchingRef.current = false;
+    }
+  }, []);
+
+  // 2. Hidratação e Leitura do Storage
   useEffect(() => {
+    let cachedPosts: Post[] = [];
+
     try {
       const savedPosts = sessionStorage.getItem("posts");
       const savedPage = sessionStorage.getItem("currentPage");
@@ -33,6 +73,7 @@ export default function PostCards() {
       if (savedPosts) {
         const parsedPosts = JSON.parse(savedPosts);
         if (Array.isArray(parsedPosts) && parsedPosts.length > 0) {
+          cachedPosts = parsedPosts;
           setPosts(parsedPosts);
         }
       }
@@ -45,9 +86,11 @@ export default function PostCards() {
     } finally {
       setHasHydrated(true);
     }
-  }, []);
 
-  // 2. Gravação no Storage
+    refreshPosts(cachedPosts);
+  }, [refreshPosts]);
+
+  // 3. Gravação no Storage
   useEffect(() => {
     if (!hasHydrated) return;
     sessionStorage.setItem("posts", JSON.stringify(posts));
@@ -55,7 +98,7 @@ export default function PostCards() {
     sessionStorage.setItem("isReachedFinal", isReachedFinal.toString());
   }, [posts, currentPage, isReachedFinal, hasHydrated]);
 
-  // 3. Função de Busca Ajustada
+  // 4. Função de Busca Ajustada
   const fetchPosts = useCallback(async (targetPage: number) => {
     if (isFetchingRef.current) return;
 
@@ -93,15 +136,6 @@ export default function PostCards() {
       isFetchingRef.current = false;
     }
   }, []);
-
-  // 4. Disparo inicial após hidratação (Garantido)
-  useEffect(() => {
-    if (hasHydrated && posts.length === 0) {
-      // Força a requisição da primeira página (0) se a lista estiver vazia
-      setReachedFinal(false);
-      fetchPosts(0);
-    }
-  }, [hasHydrated, posts.length, fetchPosts]);
 
   // 5. Scroll Infinito
   useEffect(() => {

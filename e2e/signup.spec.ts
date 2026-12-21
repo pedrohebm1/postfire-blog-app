@@ -23,11 +23,7 @@ test.describe("Sign up", () => {
     ).toBeVisible();
   });
 
-  // Known bug: /api/auth/register sets the cookie's domain to
-  // NEXT_PUBLIC_DOMAIN. The README's value (http://localhost:3000) is a URL, not
-  // a domain, so the browser drops the cookie and the user is not signed in.
-  // Change `test.fixme` to `test` once that is fixed.
-  test.fixme("leaves the new user signed in", async ({ page }) => {
+  test("leaves the new user signed in", async ({ page }) => {
     const user = newUser();
 
     await page.goto("/signup");

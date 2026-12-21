@@ -45,10 +45,7 @@ test.describe("Create post", () => {
     await expect(page.getByRole("link", { name: post.title })).toBeVisible();
   });
 
-  // Known bug: PostCards reads its list from sessionStorage and does not fetch
-  // again, so a tab that already loaded the home page never sees newer posts.
-  // Change `test.fixme` to `test` once that is fixed.
-  test.fixme("shows a new post to someone who already visited the home page", async ({
+  test("shows a new post to someone who already visited the home page", async ({
     page,
     request,
   }) => {

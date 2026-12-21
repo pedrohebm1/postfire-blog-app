@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     await cookieStore.set("Authorization", token, {
       httpOnly: true,
       maxAge: 1296000,
-      domain: process.env.NEXT_PUBLIC_DOMAIN,
+      domain: process.env.NODE_ENV === "production" ? process.env.NEXT_PUBLIC_DOMAIN : undefined,
       secure: process.env.NODE_ENV === "production",
     });
     return NextResponse.json({ success: true, message: "User registered" }, { status: 201 });
